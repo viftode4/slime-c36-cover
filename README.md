@@ -1,0 +1,1 @@
+C(36,6,2) search: is there a 45-block cover? Take the known 46-block cover (rec46.txt), delete block d, and ask SAT whether the remaining 45 blocks can be re-chosen (gen.py) to cover all 630 pairs. A SAT answer is a new record. UNSAT covers only this neighbourhood.
