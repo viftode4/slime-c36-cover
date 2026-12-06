@@ -1,0 +1,35 @@
+name: k0free
+on: workflow_dispatch
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - name: build cadical
+        run: |
+          git clone --depth 1 https://github.com/arminbiere/cadical.git /tmp/cad
+          cd /tmp/cad && ./configure >/dev/null && make -j4 >/dev/null 2>&1
+          ls build/cadical
+      - name: search
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          mkdir out
+          i=0
+          for F in 3 3 5 5; do
+            i=$((i+1))
+            python3 gen2.py rec46.txt $SHARD 0 $i $F > out/d$SHARD.f$F.$i.cnf
+            timeout 19000 /tmp/cad/build/cadical --seed=$i -t 19000 out/d$SHARD.f$F.$i.cnf > out/d$SHARD.f$F.$i.out 2>&1 &
+          done
+          wait || true
+          grep -m1 '^s ' out/*.out || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shard-${{ matrix.shard }}
+          path: out/*.out
