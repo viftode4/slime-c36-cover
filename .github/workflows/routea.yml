@@ -1,0 +1,33 @@
+name: routea
+on: workflow_dispatch
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [11,12,13,14,15,16,17,18,19,20]
+    steps:
+      - uses: actions/checkout@v4
+      - name: build cadical
+        run: |
+          git clone --depth 1 https://github.com/arminbiere/cadical.git /tmp/cad
+          cd /tmp/cad && ./configure >/dev/null && make -j4 >/dev/null 2>&1
+          pip install python-sat
+      - name: search
+        env:
+          SEED: ${{ matrix.seed }}
+        run: |
+          mkdir out
+          python3 routea_comp.py $SEED out/a.cnf
+          for k in 1 2 3; do
+            timeout 19000 /tmp/cad/build/cadical --seed=$k -t 19000 out/a.cnf > out/s$SEED.$k.out 2>&1 &
+          done
+          wait || true
+          grep -m1 '^s ' out/*.out || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: seed-${{ matrix.seed }}
+          path: out/*.out
