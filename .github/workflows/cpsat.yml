@@ -1,0 +1,25 @@
+name: cpsat
+on: workflow_dispatch
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1]
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install ortools
+      - name: run
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          mkdir out
+          timeout 19000 python3 cpsat.py rec46.txt $SHARD 19000 > out/cpsat$SHARD.out 2>&1 || true
+          head -2 out/cpsat$SHARD.out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cpsat-${{ matrix.shard }}
+          path: out/*.out
