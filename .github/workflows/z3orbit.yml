@@ -1,0 +1,28 @@
+name: z3orbit
+on: {workflow_dispatch: {}}
+jobs:
+  orbit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [0,1,2,3,4,5,6,7,8,9,10,11]
+    steps:
+      - uses: actions/checkout@v4
+      - name: install solver
+        run: pip install -q python-sat
+      - name: run case
+        env:
+          CASE: ${{ matrix.case }}
+        run: timeout 19000 python3 z3sat.py --cases "$CASE" --timeout 18000 --out out > run.log 2>&1 || true; tail -5 run.log
+      - name: score any 45 cover
+        run: |
+          if [ -f out/cover45.txt ]; then cp out/cover45.txt cover.txt; python3 score.py; else echo "no cover45 for case $CASE"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: case-${{ matrix.case }}
+          path: |
+            out/
+            run.log
