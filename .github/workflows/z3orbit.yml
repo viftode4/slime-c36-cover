@@ -1,5 +1,5 @@
 name: z3orbit
-on: {workflow_dispatch: {}}
+on: {push: {branches: [loadmover/z3-orbit]}}
 jobs:
   orbit:
     runs-on: ubuntu-24.04
